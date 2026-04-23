@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0ea5e9"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="AguaTech"/>
+<meta name="description" content="Gestión de agua purificada"/>
+
+<title>AguaTech</title>
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json"/>
+
+<!-- Apple Touch Icons -->
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png"/>
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png"/>
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"/>
+
+<style>
+/* ── RESET & ROOT ── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+:root{
+  --b1:#0ea5e9;--b2:#0369a1;--b3:#e0f2fe;--b4:#075985;
+  --bg:#f8fafc;--bg2:#ffffff;--bg3:#f1f5f9;
+  --border:#e2e8f0;--border2:#cbd5e1;
+  --txt:#0f172a;--txt2:#64748b;
+  --radius-sm:8px;--radius-md:12px;--radius-lg:16px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  /* Safe area para notch/isla dinámica */
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+}
+
+/* Dark mode */
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0f172a;--bg2:#1e293b;--bg3:#0f172a;
+    --border:#334155;--border2:#475569;
+    --txt:#f1f5f9;--txt2:#94a3b8;
+  }
+}
+
+body{font-family:var(--font);background:var(--bg3);color:var(--txt);overscroll-behavior:none}
+
+#app{
+  display:flex;flex-direction:column;
+  height:100vh;
+  height:100dvh; /* Dynamic viewport height */
+  max-width:430px;margin:0 auto;
+  background:var(--bg3);
+  position:relative;overflow:hidden;
+}
+
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden}
+.screen.active{display:flex}
+
+/* ── AUTH ── */
+#s-auth{
+  background:var(--bg2);
+  align-items:center;justify-content:center;
+  padding:calc(var(--sat) + 1.5rem) 1.5rem calc(var(--sab) + 1.5rem);
+  overflow-y:auto;
+}
+.brand{text-align:center;margin-bottom:2rem}
+.brand-icon{width:76px;height:76px;background:var(--b1);border-radius:24px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 8px 24px rgba(14,165,233,.35)}
+.brand-name{font-size:30px;font-weight:700;color:var(--b1);letter-spacing:-.5px}
+.brand-tagline{font-size:13px;color:var(--txt2);margin-top:4px}
+.auth-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;width:100%;max-width:360px}
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.25rem}
+.tab{flex:1;padding:9px;font-size:14px;font-weight:600;background:none;border:none;cursor:pointer;color:var(--txt2);border-bottom:2.5px solid transparent;transition:.2s;font-family:var(--font)}
+.tab.on{color:var(--b1);border-bottom-color:var(--b1)}
+
+/* ── FORMS ── */
+.f{margin-bottom:12px}
+.f label{display:block;font-size:11px;font-weight:600;color:var(--txt2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.f input,.f select,.f textarea{
+  width:100%;padding:10px 12px;
+  border:1px solid var(--border2);border-radius:var(--radius-sm);
+  background:var(--bg2);color:var(--txt);font-size:15px;
+  outline:none;transition:.2s;font-family:var(--font);
+  -webkit-appearance:none;appearance:none;
+}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--b1);box-shadow:0 0 0 3px rgba(14,165,233,.15)}
+.f textarea{resize:none;min-height:64px}
+
+/* ── BUTTONS ── */
+.btn{
+  width:100%;padding:12px;background:var(--b1);color:#fff;border:none;
+  border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;
+  margin-top:6px;transition:.15s;font-family:var(--font);
+  -webkit-appearance:none;
+}
+.btn:active{opacity:.82;transform:scale(.98)}
+.btn.sec{background:none;border:1px solid var(--border2);color:var(--txt)}
+.btn.danger{background:#e24b4a}
+.btn.sm{width:auto;padding:7px 16px;font-size:13px;margin-top:0;font-weight:600}
+.err{font-size:12px;color:#e24b4a;text-align:center;margin-top:6px;min-height:16px}
+.loading-txt{font-size:12px;color:var(--txt2);text-align:center;margin-top:6px;min-height:16px}
+
+/* ── TOPBAR ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(var(--sat) + 10px) calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px);
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  min-height:calc(var(--sat) + 54px);
+}
+.topbar-brand{font-size:19px;font-weight:700;color:var(--b1);display:flex;align-items:center;gap:8px;letter-spacing:-.3px}
+.topbar-brand span{font-size:22px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.ava{width:36px;height:36px;border-radius:50%;background:var(--b1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;cursor:pointer;border:2px solid #bae6fd;user-select:none}
+.icobtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:.15s;color:var(--txt2)}
+.icobtn:active{background:var(--bg3)}
+
+/* ── STATUS BAR ── */
+.sbar{font-size:11px;padding:5px 12px;text-align:center;font-weight:600}
+.sbar.ok{background:#dcfce7;color:#166534}
+.sbar.wait{background:#fef9c3;color:#854d0e}
+.sbar.fail{background:#fee2e2;color:#991b1b}
+
+/* ── BOTTOM NAV ── */
+.bnav{
+  display:flex;
+  background:var(--bg2);border-top:1px solid var(--border);
+  padding:6px 0 calc(var(--sab) + 2px);
+}
+.nb{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:none;border:none;cursor:pointer;padding:5px 2px;
+  color:var(--txt2);font-size:10px;font-weight:500;transition:.15s;
+  font-family:var(--font);
+}
+.nb .ni{font-size:20px;line-height:1}
+.nb.on{color:var(--b1)}
+.nb.on .ni{transform:scale(1.1)}
+
+/* ── DASHBOARD ── */
+#s-dash{background:var(--bg3)}
+.dash-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 12px 16px;-webkit-overflow-scrolling:touch}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;transition:.15s}
+.stat-card:active{transform:scale(.98)}
+.stat-icon{font-size:24px;margin-bottom:6px}
+.stat-val{font-size:24px;font-weight:700;color:var(--txt)}
+.stat-lbl{font-size:11px;color:var(--txt2);margin-top:2px;font-weight:500}
+.stat-card.accent{background:var(--b3);border-color:#bae6fd}
+.stat-card.accent .stat-val{color:var(--b4)}
+.stat-card.accent .stat-lbl{color:var(--b2)}
+.section-title{font-size:14px;font-weight:700;color:var(--txt);margin-bottom:8px;letter-spacing:-.2px}
+
+/* ── PEDIDO CARDS ── */
+.pedido-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:13px;margin-bottom:8px;transition:.15s}
+.pedido-card:active{transform:scale(.99);border-color:var(--b1)}
+.pedido-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.pedido-cliente{font-size:14px;font-weight:600;color:var(--txt)}
+.pedido-dir{font-size:12px;color:var(--txt2);margin-top:2px}
+.pedido-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge.pend{background:#fef9c3;color:#854d0e}
+.badge.prog{background:var(--b3);color:var(--b4)}
+.badge.done{background:#dcfce7;color:#166534}
+.badge.canc{background:#fee2e2;color:#991b1b}
+.pedido-precio{font-size:15px;font-weight:700;color:var(--b1);white-space:nowrap}
+.btn-mini{padding:5px 11px;font-size:11px;font-weight:600;border:1px solid var(--border2);border-radius:6px;background:none;cursor:pointer;color:var(--txt2);transition:.15s;font-family:var(--font)}
+.btn-mini:active{background:var(--bg3)}
+.btn-mini.blue{border-color:var(--b1);color:var(--b1);background:var(--b3)}
+
+/* ── PEDIDO FORM ── */
+#s-pedido{background:var(--bg2)}
+.form-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(var(--sat) + 12px) calc(var(--sar) + 14px) 12px calc(var(--sal) + 14px);
+  border-bottom:1px solid var(--border);background:var(--bg2);
+}
+.form-title{font-size:16px;font-weight:700;color:var(--txt)}
+.form-body{padding:1rem;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.plan-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:4px}
+.plan-opt{border:1.5px solid var(--border);border-radius:var(--radius-md);padding:13px 8px;text-align:center;cursor:pointer;transition:.15s;background:var(--bg2)}
+.plan-opt:active{border-color:var(--b1)}
+.plan-opt.sel{border-color:var(--b1);background:var(--b3)}
+.plan-name{font-size:13px;font-weight:600;color:var(--txt)}
+.plan-liters{font-size:11px;color:var(--txt2);margin-top:2px}
+.plan-price{font-size:18px;font-weight:700;color:var(--b1);margin-top:5px}
+
+/* ── CLIENTES ── */
+#s-clientes{background:var(--bg3)}
+.cli-scroll{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.cli-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:13px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:.15s}
+.cli-card:active{transform:scale(.99)}
+.cli-ava{width:46px;height:46px;min-width:46px;border-radius:50%;background:var(--b1);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:#fff}
+.cli-info{flex:1;min-width:0}
+.cli-name{font-size:14px;font-weight:600;color:var(--txt)}
+.cli-detail{font-size:12px;color:var(--txt2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cli-orders{font-size:12px;color:var(--b1);font-weight:700;white-space:nowrap}
+
+/* ── PERFIL ── */
+#s-perfil{background:var(--bg2)}
+.prof-cover{height:80px;background:linear-gradient(135deg,var(--b1),var(--b2));padding-top:var(--sat)}
+.prof-body{padding:12px 16px;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.prof-ava-wrap{width:68px;height:68px;border-radius:50%;background:var(--b2);border:3px solid var(--bg2);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;margin-top:-40px;margin-bottom:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.prof-name{font-size:21px;font-weight:700;color:var(--txt);letter-spacing:-.3px}
+.prof-role{font-size:13px;color:var(--txt2);margin-top:2px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.info-row:last-child{border-bottom:none}
+.info-lbl{font-size:13px;color:var(--txt2)}
+.info-val{font-size:13px;font-weight:600;color:var(--txt);text-align:right;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── MISC ── */
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--txt2);font-size:13px}
+.empty .ei{font-size:40px;margin-bottom:10px}
+
+/* ── INSTALL BANNER ── */
+#install-banner{
+  display:none;position:fixed;bottom:calc(var(--sab) + 70px);left:50%;transform:translateX(-50%);
+  background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:12px 16px;z-index:100;box-shadow:0 8px 30px rgba(0,0,0,.15);
+  max-width:360px;width:calc(100% - 32px);display:none;align-items:center;gap:12px;
+}
+#install-banner.show{display:flex}
+.inst-icon{font-size:28px}
+.inst-text{flex:1}
+.inst-title{font-size:13px;font-weight:700;color:var(--txt)}
+.inst-sub{font-size:11px;color:var(--txt2);margin-top:2px}
+.inst-actions{display:flex;gap:6px}
+.inst-btn{padding:6px 14px;font-size:12px;font-weight:600;border-radius:8px;cursor:pointer;font-family:var(--font);border:none;transition:.15s}
+.inst-btn.primary{background:var(--b1);color:#fff}
+.inst-btn.close{background:var(--bg3);color:var(--txt2)}
+.inst-btn:active{opacity:.8}
+
+/* Toast */
+#toast{
+  position:fixed;top:calc(var(--sat) + 60px);left:50%;transform:translateX(-50%) translateY(-10px);
+  background:var(--txt);color:var(--bg2);padding:9px 20px;border-radius:30px;
+  font-size:13px;font-weight:500;opacity:0;transition:.25s;pointer-events:none;z-index:200;
+  white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+<!-- ══ AUTH ══ -->
+<div id="s-auth" class="screen active">
+  <div class="brand">
+    <div class="brand-icon">💧</div>
+    <div class="brand-name">AguaTech</div>
+    <div class="brand-tagline">Gestión de agua purificada</div>
+  </div>
+  <div class="auth-box">
+    <div class="tabs">
+      <button class="tab on" onclick="swTab('login')">Ingresar</button>
+      <button class="tab" onclick="swTab('reg')">Registrarse</button>
+    </div>
+    <div id="f-login">
+      <div class="f"><label>Correo</label><input type="email" id="li-email" placeholder="correo@empresa.com" autocomplete="email" inputmode="email"/></div>
+      <div class="f"><label>Contraseña</label><input type="password" id="li-pass" placeholder="••••••••" autocomplete="current-password"/></div>
+      <button class="btn" onclick="doLogin()">Entrar al sistema</button>
+    </div>
+    <div id="f-reg" style="display:none">
+      <div class="f"><label>Nombre completo</label><input type="text" id="rg-name" placeholder="Juan Pérez" autocomplete="name"/></div>
+      <div class="f"><label>Empresa / Negocio</label><input type="text" id="rg-biz" placeholder="Purificadora El Río"/></div>
+      <div class="f"><label>Teléfono</label><input type="tel" id="rg-tel" placeholder="+52 322 000 0000" inputmode="tel" autocomplete="tel"/></div>
+      <div class="f"><label>Correo</label><input type="email" id="rg-email" placeholder="correo@empresa.com" autocomplete="email" inputmode="email"/></div>
+      <div class="f"><label>Contraseña</label><input type="password" id="rg-pass" placeholder="mínimo 6 caracteres" autocomplete="new-password"/></div>
+      <button class="btn" onclick="doReg()">Crear cuenta</button>
+    </div>
+    <div class="err" id="a-err"></div>
+    <div class="loading-txt" id="a-load"></div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="s-dash" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand"><span>💧</span>AguaTech</div>
+    <div class="topbar-right">
+      <button class="icobtn" onclick="loadAll();showScreen('dash')" title="Actualizar">↻</button>
+      <div class="ava" id="top-ava" onclick="showScreen('perfil')">AT</div>
+    </div>
+  </div>
+  <div id="db-bar" class="sbar wait">⏳ Conectando a Firebase...</div>
+  <div class="dash-scroll">
+    <div class="stat-grid">
+      <div class="stat-card accent"><div class="stat-icon">📦</div><div class="stat-val" id="st-total">—</div><div class="stat-lbl">Pedidos totales</div></div>
+      <div class="stat-card accent"><div class="stat-icon">⏳</div><div class="stat-val" id="st-pend">—</div><div class="stat-lbl">Pendientes</div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-val" id="st-done">—</div><div class="stat-lbl">Entregados</div></div>
+      <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val" id="st-cli">—</div><div class="stat-lbl">Clientes</div></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div class="section-title" style="margin:0">Pedidos recientes</div>
+      <button class="btn sm" onclick="showScreen('pedido')">+ Nuevo</button>
+    </div>
+    <div id="pedidos-list"><div class="empty"><div class="ei">📋</div>Cargando pedidos...</div></div>
+  </div>
+  <div class="bnav">
+    <button class="nb on" id="nb-dash" onclick="showScreen('dash')"><span class="ni">⌂</span>Inicio</button>
+    <button class="nb" id="nb-pedido" onclick="showScreen('pedido')"><span class="ni">＋</span>Pedido</button>
+    <button class="nb" id="nb-clientes" onclick="showScreen('clientes')"><span class="ni">👥</span>Clientes</button>
+    <button class="nb" id="nb-perfil" onclick="showScreen('perfil')"><span class="ni">◎</span>Perfil</button>
+  </div>
+</div>
+
+<!-- ══ NUEVO PEDIDO ══ -->
+<div id="s-pedido" class="screen">
+  <div class="form-header">
+    <button class="btn sm sec" onclick="showScreen('dash')">← Volver</button>
+    <div class="form-title">Nuevo pedido</div>
+    <button class="btn sm" onclick="savePedido()">Guardar</button>
+  </div>
+  <div class="form-body">
+    <div class="f"><label>Cliente</label><input type="text" id="p-cli" placeholder="Nombre del cliente" autocomplete="off"/></div>
+    <div class="f"><label>Teléfono</label><input type="tel" id="p-tel" placeholder="+52 322 000 0000" inputmode="tel"/></div>
+    <div class="f"><label>Dirección de entrega</label><textarea id="p-dir" placeholder="Calle, colonia, referencias..."></textarea></div>
+    <div class="f">
+      <label>Plan de agua</label>
+      <div class="plan-grid" id="plan-grid"></div>
+    </div>
+    <div class="f"><label>Cantidad de garrafones</label><input type="number" id="p-cant" value="1" min="1" max="50" inputmode="numeric"/></div>
+    <div class="f"><label>Notas</label><textarea id="p-notas" placeholder="Instrucciones especiales..."></textarea></div>
+    <div class="err" id="p-err"></div>
+  </div>
+</div>
+
+<!-- ══ CLIENTES ══ -->
+<div id="s-clientes" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand"><span>👥</span>Clientes</div>
+    <div class="topbar-right"><button class="icobtn" onclick="loadClientes()">↻</button></div>
+  </div>
+  <div class="cli-scroll" id="cli-list"><div class="empty"><div class="ei">👥</div>Cargando clientes...</div></div>
+  <div class="bnav">
+    <button class="nb" onclick="showScreen('dash')"><span class="ni">⌂</span>Inicio</button>
+    <button class="nb" onclick="showScreen('pedido')"><span class="ni">＋</span>Pedido</button>
+    <button class="nb on" onclick="showScreen('clientes')"><span class="ni">👥</span>Clientes</button>
+    <button class="nb" onclick="showScreen('perfil')"><span class="ni">◎</span>Perfil</button>
+  </div>
+</div>
+
+<!-- ══ PERFIL ══ -->
+<div id="s-perfil" class="screen">
+  <div class="prof-cover"></div>
+  <div class="prof-body">
+    <div class="prof-ava-wrap" id="prof-ava">AT</div>
+    <div class="prof-name" id="prof-name">Cargando...</div>
+    <div class="prof-role" id="prof-biz">—</div>
+    <div style="margin:16px 0">
+      <div class="info-row"><span class="info-lbl">Correo</span><span class="info-val" id="prof-email">—</span></div>
+      <div class="info-row"><span class="info-lbl">Teléfono</span><span class="info-val" id="prof-tel">—</span></div>
+      <div class="info-row"><span class="info-lbl">Miembro desde</span><span class="info-val" id="prof-fecha">—</span></div>
+      <div class="info-row"><span class="info-lbl">Pedidos gestionados</span><span class="info-val" id="prof-nped">0</span></div>
+    </div>
+    <button class="btn danger" onclick="doLogout()">Cerrar sesión</button>
+  </div>
+  <div class="bnav">
+    <button class="nb" onclick="showScreen('dash')"><span class="ni">⌂</span>Inicio</button>
+    <button class="nb" onclick="showScreen('pedido')"><span class="ni">＋</span>Pedido</button>
+    <button class="nb" onclick="showScreen('clientes')"><span class="ni">👥</span>Clientes</button>
+    <button class="nb on" onclick="showScreen('perfil')"><span class="ni">◎</span>Perfil</button>
+  </div>
+</div>
+
+</div><!-- /#app -->
+
+<!-- Install Banner -->
+<div id="install-banner">
+  <div class="inst-icon">💧</div>
+  <div class="inst-text">
+    <div class="inst-title">Instalar AguaTech</div>
+    <div class="inst-sub">Accede más rápido desde tu pantalla</div>
+  </div>
+  <div class="inst-actions">
+    <button class="inst-btn primary" onclick="doInstall()">Instalar</button>
+    <button class="inst-btn close" onclick="dismissInstall()">✕</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ══ CONFIG ══
+const DB = "https://aguatech-d7c9d-default-rtdb.firebaseio.com";
+const PLANES = [
+  {id:"basico",  nombre:"Básico",   litros:"19L",     precio:25,  desc:"1 garrafón estándar"},
+  {id:"familiar",nombre:"Familiar", litros:"19L × 3", precio:65,  desc:"Pack 3 garrafones"},
+  {id:"empresa", nombre:"Empresa",  litros:"19L × 6", precio:120, desc:"Pack 6 garrafones"},
+  {id:"premium", nombre:"Premium",  litros:"20L purif.",precio:35, desc:"Agua alcalina"}
+];
+let CU = null, pedidos = [], clientes = {}, selPlan = null;
+
+// ══ FIREBASE REST ══
+function r(p, m="GET", d) {
+  const o = {method:m, headers:{"Content-Type":"application/json"}};
+  if (d) o.body = JSON.stringify(d);
+  return fetch(`${DB}/${p}.json`, o).then(r => r.json());
+}
+const rPut   = (p,d) => r(p,"PUT",d);
+const rPost  = (p,d) => r(p,"POST",d);
+const rPatch = (p,d) => r(p,"PATCH",d);
+
+// ══ UTILS ══
+function uid()      { return Date.now().toString(36)+Math.random().toString(36).slice(2,6) }
+function hash(s)    { let h=0; for(let i=0;i<s.length;i++){h=((h<<5)-h)+s.charCodeAt(i);h|=0} return Math.abs(h).toString(16) }
+function initials(n){ return(n||"AT").split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2) }
+function fdate(ts)  { return new Date(ts).toLocaleDateString("es-MX",{day:"2-digit",month:"short",year:"numeric"}) }
+function timeAgo(ts){ const s=Math.floor((Date.now()-ts)/1000); if(s<60)return"ahora"; if(s<3600)return Math.floor(s/60)+"m"; if(s<86400)return Math.floor(s/3600)+"h"; return Math.floor(s/86400)+"d" }
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ══ AUTH ══
+function swTab(t) {
+  document.getElementById("f-login").style.display = t==="login" ? "block" : "none";
+  document.getElementById("f-reg").style.display   = t==="reg"   ? "block" : "none";
+  document.querySelectorAll(".tab").forEach((el,i) =>
+    el.classList.toggle("on",(t==="login"&&i===0)||(t==="reg"&&i===1)));
+  setErr("");
+}
+function setErr(m)  { document.getElementById("a-err").textContent=m; document.getElementById("a-load").textContent="" }
+function setLoad(m) { document.getElementById("a-load").textContent=m; document.getElementById("a-err").textContent="" }
+
+async function doLogin() {
+  const email = document.getElementById("li-email").value.trim();
+  const pass  = document.getElementById("li-pass").value;
+  if (!email||!pass) { setErr("Llena todos los campos"); return }
+  setLoad("Verificando...");
+  try {
+    const users = await r("users");
+    if (!users) { setErr("Usuario no encontrado"); return }
+    const found = Object.entries(users).find(([k,u]) => u.email===email && u.passwordHash===hash(pass));
+    if (!found) { setErr("Correo o contraseña incorrectos"); return }
+    CU = {id:found[0], ...found[1]};
+    enterApp();
+  } catch(e) { setErr("Error de conexión — revisa las reglas de Firebase") }
+}
+
+async function doReg() {
+  const name  = document.getElementById("rg-name").value.trim();
+  const biz   = document.getElementById("rg-biz").value.trim();
+  const tel   = document.getElementById("rg-tel").value.trim();
+  const email = document.getElementById("rg-email").value.trim();
+  const pass  = document.getElementById("rg-pass").value;
+  if (!name||!biz||!email||!pass) { setErr("Llena los campos obligatorios"); return }
+  if (pass.length < 6) { setErr("Contraseña mínimo 6 caracteres"); return }
+  setLoad("Creando cuenta...");
+  try {
+    const users = await r("users") || {};
+    if (Object.values(users).some(u => u.email===email)) { setErr("Ese correo ya está registrado"); return }
+    const id   = uid();
+    const data = {name,biz,tel,email,passwordHash:hash(pass),createdAt:Date.now()};
+    await rPut(`users/${id}`, data);
+    CU = {id, ...data};
+    enterApp();
+  } catch(e) { setErr("Error al guardar — revisa reglas de Firebase") }
+}
+
+function doLogout() {
+  CU=null; pedidos=[]; clientes={};
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("s-auth").classList.add("active");
+}
+
+// ══ NAVIGATION ══
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("s-"+name).classList.add("active");
+  // Update bottom nav in current screen
+  document.querySelectorAll(".nb").forEach(b => b.classList.remove("on"));
+  const activeScreen = document.getElementById("s-"+name);
+  const navMap = {dash:"nb-dash", pedido:"nb-pedido", clientes:null, perfil:null};
+  // Mark nav in the active screen
+  activeScreen.querySelectorAll(".nb").forEach(b => {
+    if (b.textContent.trim().includes("Inicio") && name==="dash") b.classList.add("on");
+    if (b.textContent.trim().includes("Pedido") && name==="pedido") b.classList.add("on");
+    if (b.textContent.trim().includes("Clientes") && name==="clientes") b.classList.add("on");
+    if (b.textContent.trim().includes("Perfil") && name==="perfil") b.classList.add("on");
+  });
+  if (name==="dash")     loadAll();
+  if (name==="pedido")   buildPlanes();
+  if (name==="clientes") loadClientes();
+  if (name==="perfil")   loadPerfil();
+}
+
+function enterApp() {
+  document.getElementById("top-ava").textContent = initials(CU.name);
+  showScreen("dash");
+  showToast("¡Bienvenido, "+CU.name.split(" ")[0]+"!");
+}
+
+// ══ DASHBOARD DATA ══
+async function loadAll() {
+  const bar = document.getElementById("db-bar");
+  bar.className="sbar wait"; bar.textContent="⏳ Conectando a Firebase...";
+  try {
+    const [peds, users] = await Promise.all([r("pedidos"), r("users")]);
+    clientes = users || {};
+    pedidos  = peds
+      ? Object.entries(peds).map(([k,v]) => ({id:k,...v})).sort((a,b) => b.creadoEn-a.creadoEn)
+      : [];
+    const total = pedidos.length;
+    const pend  = pedidos.filter(p => p.estado==="pendiente").length;
+    const done  = pedidos.filter(p => p.estado==="entregado").length;
+    const ncli  = Object.keys(clientes).length;
+    document.getElementById("st-total").textContent = total;
+    document.getElementById("st-pend").textContent  = pend;
+    document.getElementById("st-done").textContent  = done;
+    document.getElementById("st-cli").textContent   = ncli;
+    bar.className="sbar ok";
+    bar.textContent=`✓ Firebase conectado · ${total} pedidos · ${ncli} usuarios`;
+    renderPedidos();
+  } catch(e) {
+    bar.className="sbar fail";
+    bar.textContent="✗ Error — revisa las reglas de la base de datos";
+    document.getElementById("pedidos-list").innerHTML=`<div class="empty"><div class="ei">🔌</div>Sin conexión a Firebase.<br>Actualiza las reglas de la DB.</div>`;
+  }
+}
+
+function renderPedidos() {
+  const list = document.getElementById("pedidos-list");
+  if (!pedidos.length) { list.innerHTML=`<div class="empty"><div class="ei">📦</div>Sin pedidos todavía.<br>¡Crea el primero!</div>`; return }
+  const badgeMap = {pendiente:"pend",en_camino:"prog",entregado:"done",cancelado:"canc"};
+  const labelMap = {pendiente:"Pendiente",en_camino:"En camino",entregado:"Entregado",cancelado:"Cancelado"};
+  list.innerHTML = pedidos.slice(0,15).map(p => {
+    const est  = p.estado || "pendiente";
+    const plan = PLANES.find(pl => pl.id===p.planId) || {nombre:"—",precio:0};
+    return `<div class="pedido-card">
+      <div class="pedido-row">
+        <div>
+          <div class="pedido-cliente">🧑 ${p.cliente||"Sin nombre"}</div>
+          <div class="pedido-dir">📍 ${(p.direccion||"Sin dirección").slice(0,40)}${p.direccion&&p.direccion.length>40?"...":""}</div>
+        </div>
+        <div class="pedido-precio">$${((plan.precio||0)*(p.cantidad||1)).toLocaleString("es-MX")}</div>
+      </div>
+      <div class="pedido-meta">
+        <span class="badge ${badgeMap[est]||"pend"}">${labelMap[est]||est}</span>
+        <span style="font-size:11px;color:var(--txt2)">${plan.nombre} × ${p.cantidad||1}</span>
+        <span style="font-size:11px;color:var(--txt2);margin-left:auto">${timeAgo(p.creadoEn)}</span>
+        ${est==="pendiente" ? `<button class="btn-mini blue" onclick="updateEstado('${p.id}','en_camino')">Despachar</button>` : ""}
+        ${est==="en_camino" ? `<button class="btn-mini blue" onclick="updateEstado('${p.id}','entregado')">Entregar</button>` : ""}
+      </div>
+    </div>`
+  }).join("");
+}
+
+async function updateEstado(id, estado) {
+  await rPatch(`pedidos/${id}`, {estado});
+  const p = pedidos.find(x => x.id===id);
+  if (p) p.estado = estado;
+  renderPedidos();
+  document.getElementById("st-pend").textContent = pedidos.filter(p=>p.estado==="pendiente").length;
+  document.getElementById("st-done").textContent = pedidos.filter(p=>p.estado==="entregado").length;
+  showToast(estado==="en_camino" ? "🚚 Pedido despachado" : "✅ Pedido entregado");
+}
+
+// ══ PEDIDO FORM ══
+function buildPlanes() {
+  selPlan = null;
+  document.getElementById("p-err").textContent = "";
+  ["p-cli","p-tel","p-dir","p-notas"].forEach(id => document.getElementById(id).value="");
+  document.getElementById("p-cant").value = "1";
+  document.getElementById("plan-grid").innerHTML = PLANES.map(pl => `
+    <div class="plan-opt" id="plan-${pl.id}" onclick="selPlanFn('${pl.id}')">
+      <div class="plan-name">${pl.nombre}</div>
+      <div class="plan-liters">${pl.litros} · ${pl.desc}</div>
+      <div class="plan-price">$${pl.precio}</div>
+    </div>`).join("");
+}
+
+function selPlanFn(id) {
+  selPlan = id;
+  document.querySelectorAll(".plan-opt").forEach(el => el.classList.remove("sel"));
+  document.getElementById("plan-"+id)?.classList.add("sel");
+}
+
+async function savePedido() {
+  const cli  = document.getElementById("p-cli").value.trim();
+  const tel  = document.getElementById("p-tel").value.trim();
+  const dir  = document.getElementById("p-dir").value.trim();
+  const cant = parseInt(document.getElementById("p-cant").value) || 1;
+  const notas= document.getElementById("p-notas").value.trim();
+  const perr = document.getElementById("p-err");
+  if (!cli||!dir) { perr.textContent="Cliente y dirección son obligatorios"; return }
+  if (!selPlan)   { perr.textContent="Selecciona un plan"; return }
+  perr.textContent = "";
+  const pedido = {cliente:cli,telefono:tel,direccion:dir,planId:selPlan,cantidad:cant,notas,estado:"pendiente",creadoEn:Date.now(),userId:CU.id};
+  try {
+    await rPost("pedidos", pedido);
+    await rPost("clientes_index", {nombre:cli,tel,userId:CU.id,ts:Date.now()});
+    showToast("📦 Pedido guardado");
+    showScreen("dash");
+  } catch(e) { perr.textContent="Error al guardar — revisa Firebase" }
+}
+
+// ══ CLIENTES ══
+async function loadClientes() {
+  const list = document.getElementById("cli-list");
+  list.innerHTML = `<div class="empty"><div class="ei">👥</div>Cargando...</div>`;
+  try {
+    const peds = await r("pedidos");
+    if (!peds) { list.innerHTML=`<div class="empty"><div class="ei">👥</div>Sin clientes aún</div>`; return }
+    const map = {};
+    Object.values(peds).forEach(p => {
+      if (!map[p.cliente]) map[p.cliente]={nombre:p.cliente,tel:p.telefono||"—",pedidos:0,ultima:p.creadoEn};
+      map[p.cliente].pedidos++;
+      if (p.creadoEn > map[p.cliente].ultima) map[p.cliente].ultima = p.creadoEn;
+    });
+    const arr = Object.values(map).sort((a,b) => b.pedidos-a.pedidos);
+    if (!arr.length) { list.innerHTML=`<div class="empty"><div class="ei">👥</div>Sin clientes todavía</div>`; return }
+    list.innerHTML = arr.map(c => `
+      <div class="cli-card">
+        <div class="cli-ava">${initials(c.nombre)}</div>
+        <div class="cli-info">
+          <div class="cli-name">${c.nombre}</div>
+          <div class="cli-detail">📞 ${c.tel}</div>
+          <div class="cli-detail" style="margin-top:2px">Último pedido: ${timeAgo(c.ultima)}</div>
+        </div>
+        <div class="cli-orders">${c.pedidos} pedido${c.pedidos!==1?"s":""}</div>
+      </div>`).join("");
+  } catch(e) { list.innerHTML=`<div class="empty"><div class="ei">🔌</div>Error de conexión</div>` }
+}
+
+// ══ PERFIL ══
+async function loadPerfil() {
+  document.getElementById("prof-name").textContent  = CU.name  || "—";
+  document.getElementById("prof-biz").textContent   = CU.biz   || "—";
+  document.getElementById("prof-email").textContent = CU.email || "—";
+  document.getElementById("prof-tel").textContent   = CU.tel   || "—";
+  document.getElementById("prof-fecha").textContent = CU.createdAt ? fdate(CU.createdAt) : "—";
+  document.getElementById("prof-ava").textContent   = initials(CU.name);
+  try {
+    const peds = await r("pedidos");
+    const mine = peds ? Object.values(peds).filter(p => p.userId===CU.id).length : 0;
+    document.getElementById("prof-nped").textContent = mine;
+  } catch(e) {}
+}
+
+// ══ PWA — Service Worker ══
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(reg => console.log("SW registrado:", reg.scope))
+      .catch(err => console.warn("SW error:", err));
+  });
+}
+
+// ══ PWA — Install Prompt ══
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Mostrar banner solo si no está instalada
+  if (!window.matchMedia("(display-mode: standalone)").matches) {
+    setTimeout(() => {
+      document.getElementById("install-banner").classList.add("show");
+    }, 3000);
+  }
+});
+
+function doInstall() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(choice => {
+    if (choice.outcome === "accepted") showToast("✅ ¡AguaTech instalada!");
+    dismissInstall();
+    deferredPrompt = null;
+  });
+}
+
+function dismissInstall() {
+  document.getElementById("install-banner").classList.remove("show");
+}
+
+window.addEventListener("appinstalled", () => {
+  showToast("✅ ¡AguaTech instalada en tu dispositivo!");
+  dismissInstall();
+});
+</script>
+</body>
+</html>
